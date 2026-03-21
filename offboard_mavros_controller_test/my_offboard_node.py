@@ -6,6 +6,7 @@ from mavros_msgs.srv import CommandBool, SetMode
 
 import rclpy
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 import math
 
 
@@ -22,8 +23,9 @@ class OffboardControl(Node):
 
         # State subscriber
         self.state_sub = self.create_subscription(State, '/mavros/state', self.state_cb, 10)
+
         self.local_pos_sub = self.create_subscription(
-            PoseStamped, '/mavros/local_position/pose', self.local_pos_cb, 10)
+            PoseStamped, '/mavros/local_position/pose', self.local_pos_cb, qos_profile_sensor_data)
 
         # Local position publisher
         self.local_pos_pub = self.create_publisher(
