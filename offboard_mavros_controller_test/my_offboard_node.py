@@ -4,6 +4,7 @@ from geometry_msgs.msg import PoseStamped
 from mavros_msgs.msg import State
 from mavros_msgs.srv import CommandBool, SetMode
 
+
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
@@ -30,7 +31,7 @@ class OffboardControl(Node):
         # Local position publisher
         self.local_pos_pub = self.create_publisher(
             PoseStamped, '/mavros/setpoint_position/local', 10)
-
+        
         # Service clients
         self.arming_client = self.create_client(CommandBool, '/mavros/cmd/arming')
         self.set_mode_client = self.create_client(SetMode, '/mavros/set_mode')
@@ -43,30 +44,16 @@ class OffboardControl(Node):
         # Setpoint publishing MUST be faster than 2Hz
         self.timer = self.create_timer(1.0 / 20.0, self.timer_callback)
 
-        # Target waypoints
-        wp1 = PoseStamped()
-        wp1.pose.position.x = 0.0
-        wp1.pose.position.y = 0.0
-        wp1.pose.position.z = 0.0
-
-
-        # Take off to 10m altitude
-        wp2 = PoseStamped()
-        wp2.pose.position.x = 0.0
-        wp2.pose.position.y = 0.0
-        wp2.pose.position.z = 10.0
-
-        # Fly to 30m north and 30m east at 10m altitude
-        wp3 = PoseStamped()
-        wp3.pose.position.x = 30.0
-        wp3.pose.position.y = 30.0
-        wp3.pose.position.z = 10.0
-
-        # We will add the 5x5 square here later
-        self.waypoints = [wp1, wp2, wp3]
+        self.waypoints = [
+            self.create_waypoint(0.0, 0.0, 0.0, 0),    # wp1 (Ground)
+            self.create_waypoint(0.0, 0.0, 2.0, 0),    # wp2 (Takeoff)
+            self.create_waypoint(5.0, 0.0, 2.0, 0),    # wp3
+            self.create_waypoint(5.0, 0.0, 2.0, 90),   # wp4 (Turn)
+            self.create_waypoint(5.0, 3.0, 2.0, 90),   # wp5
+            self.create_waypoint(5.0, 3.0, 2.0, 180),  # wp6 (Turn)
+            self.create_waypoint(0.0, 3.0, 2.0, 180)   # wp7
+        ]
         self.current_wp_index = 0
-
-
 
         # Control variables
         self.setpoint_counter = 0
@@ -74,6 +61,20 @@ class OffboardControl(Node):
         self.offboard_requested = False
         self.arm_requested = False
 
+    def create_waypoint(self, x, y, z, yaw_degrees=0.0):
+            wp = PoseStamped()
+            wp.pose.position.x = float(x)
+            wp.pose.position.y = float(y)
+            wp.pose.position.z = float(z)
+            
+            # Convert yaw to quaternion
+            yaw_rad = math.radians(yaw_degrees)
+            wp.pose.orientation.x = 0.0
+            wp.pose.orientation.y = 0.0
+            wp.pose.orientation.z = math.sin(yaw_rad / 2.0)
+            wp.pose.orientation.w = math.cos(yaw_rad / 2.0)
+            
+            return wp
 
     def local_pos_cb(self, msg):
         self.current_pose = msg
@@ -88,6 +89,20 @@ class OffboardControl(Node):
         dz = target.z - current.z
         
         return math.sqrt(dx**2 + dy**2 + dz**2)
+    
+    def get_yaw_error(self):
+        target_q = self.waypoints[self.current_wp_index].pose.orientation
+        current_q = self.current_pose.pose.orientation
+        
+        target_yaw  = math.atan2(2*(target_q.w*target_q.z + target_q.x*target_q.y), 
+                                1 - 2*(target_q.y**2 + target_q.z**2))
+        current_yaw = math.atan2(2*(current_q.w*current_q.z + current_q.x*current_q.y), 
+                                1 - 2*(current_q.y**2 + current_q.z**2))
+        
+        error = abs(target_yaw - current_yaw)
+        if error > math.pi:
+            error = 2*math.pi - error
+        return error
 
     def state_cb(self, msg):
         """State callback."""
@@ -112,7 +127,6 @@ class OffboardControl(Node):
         req = CommandBool.Request()
         req.value = True
         self.arming_client.call_async(req)
-
 
     def land(self):
         """Command the vehicle to land by switching to AUTO.LAND mode."""
