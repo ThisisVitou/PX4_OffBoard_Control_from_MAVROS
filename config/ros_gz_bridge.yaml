@@ -1,0 +1,30 @@
+
+- ros_topic_name: /camera/image
+  gz_topic_name: /world/tugbot_depot/model/x500_depth_0/link/camera_link/sensor/IMX214/image
+  ros_msg_type: sensor_msgs/msg/Image
+  gz_msg_type: gz.msgs.Image
+  direction: GZ_TO_ROS
+
+- ros_topic_name: /camera/camera_info
+  gz_topic_name: /world/tugbot_depot/model/x500_depth_0/link/camera_link/sensor/IMX214/camera_info
+  ros_msg_type: sensor_msgs/msg/CameraInfo
+  gz_msg_type: gz.msgs.CameraInfo
+  direction: GZ_TO_ROS
+
+- ros_topic_name: /camera/depth
+  gz_topic_name: /depth_camera
+  ros_msg_type: sensor_msgs/msg/Image
+  gz_msg_type: gz.msgs.Image
+  direction: GZ_TO_ROS
+
+- ros_topic_name: /x500/odometry
+  gz_topic_name: /model/x500_depth_0/odometry_with_covariance
+  ros_msg_type: nav_msgs/msg/Odometry
+  gz_msg_type: gz.msgs.OdometryWithCovariance
+  direction: GZ_TO_ROS
+
+- ros_topic_name: /clock
+  gz_topic_name: /clock
+  ros_msg_type: rosgraph_msgs/msg/Clock
+  gz_msg_type: gz.msgs.Clock
+  direction: GZ_TO_ROS
