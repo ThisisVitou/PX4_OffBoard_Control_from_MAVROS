@@ -6,7 +6,8 @@ A ROS2 package for testing offboard control of PX4-based vehicles using MAVROS m
 
 Map, Launch files, World are from the source folder of PX4 autopilots and are now bundled in this package for easy distribution.
 
-## Overview
+## Overview (IGNORE THIS README FOR NOW)
+## I ONLY USE TO WROTE DOWN SOME SCRIPT FOR TESTING.
 
 This package demonstrates how to:
 - Set up MAVROS communication with PX4 autopilot
@@ -54,7 +55,7 @@ make px4_sitl_default gazebo-classic
 
 For more details, see [PX4 Development Setup](https://docs.px4.io/main/en/dev_setup/building_px4.html).
 
-### 5. Clone and Build This Package
+### 5. Clone and Build This Package (IGNORE THIS PART FOR NOW.)
 
 ```bash
 cd ~/ros2_ws/src
@@ -204,74 +205,3 @@ ros2 run tf2_ros static_transform_publisher 0 0 0 -1.5707 0 -1.5707 x500_depth_0
 ros2 launch rtabmap_launch rtabmap.launch.py     rtabmap_args:="--delete_db_on_start"     rgb_topic:=/world/tugbot_depot/model/x500_depth_0/link/camera_link/sensor/IMX214/image     depth_topic:=/depth_camera     camera_info_topic:=/world/tugbot_depot/model/x500_depth_0/link/camera_link/sensor/IMX214/camera_info     frame_id:=x500_depth_0/base_link     approx_sync:=true     qos:=2     visual_odometry:=true     use_sim_time:=true
 ```
 
-
-
-## Troubleshooting
-
-### Launch File Won't Start
-**Error:** `No such file or directory: 'MicroXRCEAgent'`
-- **Solution:** Install MicroXRCE Agent. See Installation & Setup section.
-
-**Error:** `Package 'offboard_mavros_controller_test' not found`
-- **Solution:** Ensure you've sourced the setup file: `source ~/ros2_ws/install/setup.bash`
-
-### PX4 SITL Fails to Start
-**Error:** `make: PX4-Autopilot: No such file or directory`
-- **Solution:** PX4-Autopilot not found at default location. Use:
-  ```bash
-  ros2 launch offboard_mavros_controller_test simulation.launch.py \
-      px4_autopilot_dir:=/path/to/your/PX4-Autopilot
-  ```
-
-**Error:** Models not found in Gazebo
-- **Solution:** Verify bundled models are installed correctly:
-  ```bash
-  ros2 pkg prefix offboard_mavros_controller_test
-  # Should show a valid path
-  ls $(ros2 pkg prefix offboard_mavros_controller_test)/share/offboard_mavros_controller_test/models/
-  ```
-
-### MAVROS Connection Issues
-**Error:** `MAVROS: Cannot connect to autopilot`
-- **Solution:** 
-  1. Verify PX4 SITL is running and listening on port 14540: `netstat -tuan | grep 14540`
-  2. Ensure firewall allows UDP: `sudo ufw allow 14540/udp`
-  3. Check MicroXRCE Agent is running: `pgrep -f MicroXRCEAgent`
-
-**Error:** `FCU: TIMEOUT` messages in MAVROS output
-- **Solution:** PX4 simulator may be slow to start. Wait a few seconds before launch completes.
-
-### Offboard Mode Not Engaging
-- Ensure vehicle has GPS lock (automatic in simulation)
-- Check vehicle status with: `ros2 topic echo /vehicle_status`
-- Verify offboard setpoints are being published: `ros2 topic echo /fmu/in/trajectory_setpoint`
-
-### Model-Specific Issues
-**x500_lidar_3d doesn't work:**
-- Ensure Gazebo packages include LiDAR plugin support
-- Check PX4 Ignition Gazebo compatibility
-
-**Camera topics not appearing:**
-- Verify the bundled camera sensor models are present in models/sensors/
-- Check Gazebo logs for sensor initialization errors: `rm -rf ~/.gazebo/logs && ros2 launch ...`
-
-### Gazebo Display Issues
-**Error:** Gazebo window shows black or doesn't appear
-- **Possible causes:** GPU drivers, display server issues
-- **Solutions:**
-  1. Enable dummy video device: `export LIBGL_ALWAYS_INDIRECT=1` before launch
-  2. Use headless Gazebo: Add `headless:=1` to launch file (if supported)
-  3. Update GPU drivers: `sudo apt-get install nvidia-driver-XXX`
-
-### Network/Port Conflicts
-**Error:** `Address already in use` for port 14540/14557
-- **Solution:** Kill existing PX4 processes:
-  ```bash
-  pkill -f px4
-  pkill -f gazebo
-  sleep 2 && ros2 launch offboard_mavros_controller_test simulation.launch.py
-  ```
-
-### Additional Mapping/SLAM (Optional)
-
-For RTABMap + Fast-LIO, see the manual commands at the end of this README. Note: Fast-LIO is not supported with current 3D LiDAR models.
